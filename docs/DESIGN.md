@@ -46,6 +46,7 @@ Errors are shown per field and inline under the input, in red text with an icon 
 
 ## 5. Visual language
 Direction: calm, exact, reassuring. World: receipts and ledgers.
+- **Page:** a hosted-payment layout. Header with logo and "Secure payment", a summary pane (amount due that follows the amount field, live card preview, accepted cards) beside the "Pay by card" form pane, and history below as a secondary section.
 - **Surfaces:** one graphite ramp (`#fafafa` page, `#fff` panels, `#f4f4f5` raised), three text roles, hairline borders at 8% opacity. Input borders are stronger (50%) to keep 3:1 contrast.
 - **Accent:** one ink teal (`#0f5c55`) for the primary action and focus ring. Success, failed and timeout colours appear only on marks and status dots.
 - **Type:** Geist for the interface and Geist Mono for IDs, dates and card digits (both self-hosted via fontsource). Weights 400 and 500 only, sentence case, no tracked uppercase.

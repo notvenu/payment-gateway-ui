@@ -6,6 +6,7 @@ import { cvvLength } from '../utils/card';
 import { formatMoney } from '../utils/format';
 import { CardInput } from './CardInput';
 import { Field } from './Field';
+import { Icon } from './Icon';
 
 export function PaymentForm({ form }: { form: Form }) {
   const { values, errors, isValid, cardType, setField, setCurrency, blur } = form;
@@ -21,7 +22,8 @@ export function PaymentForm({ form }: { form: Form }) {
     isValid && amountNum > 0 ? `Pay ${formatMoney(amountNum, values.currency)}` : 'Pay';
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Payment details">
+    <form onSubmit={onSubmit} noValidate aria-labelledby="form-title">
+      <h2 id="form-title">Pay by card</h2>
       <fieldset disabled={processing}>
         <Field name="name" label="Cardholder name" error={errors.name}>
           {(a11y) => (
@@ -109,6 +111,10 @@ export function PaymentForm({ form }: { form: Form }) {
         <button type="submit" className="primary" disabled={!isValid || processing}>
           {label}
         </button>
+        <p className="secure-note">
+          <Icon name="lock" size={14} />
+          <span>Card details are used for this payment only and are never stored</span>
+        </p>
       </fieldset>
     </form>
   );
