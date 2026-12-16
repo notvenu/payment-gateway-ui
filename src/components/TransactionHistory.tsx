@@ -9,16 +9,16 @@ export function TransactionHistory() {
     <section aria-labelledby="history-title" className="history">
       <h2 id="history-title">Transaction history</h2>
       {history.length === 0 ? (
-        <p className="muted">No payments yet.</p>
+        <p className="muted">No payments yet</p>
       ) : (
         <ul>
           {history.map((t) => (
             <li key={t.id}>
               <button type="button" className="history-row" onClick={() => select(t.id)}>
-                <code>{shortId(t.id)}</code>
+                <span className="mono id">{shortId(t.id)}</span>
                 <span className="amount">{formatMoney(t.amount, t.currency)}</span>
-                <span className={`pill pill-${t.status}`}>{t.status}</span>
-                <time dateTime={t.updatedAt}>{formatDate(t.updatedAt)}</time>
+                <span className={`state state-${t.status}`}>{t.status}</span>
+                <time className="mono" dateTime={t.updatedAt}>{formatDate(t.updatedAt)}</time>
               </button>
             </li>
           ))}

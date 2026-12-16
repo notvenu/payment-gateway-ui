@@ -32,7 +32,7 @@ export function CardInput({ value, error, cardType, onChange, onBlur }: Props) {
       error={error}
       hint={
         cardType && (
-          <span className={`badge badge-${cardType}`} aria-label={`Card type: ${BRAND[cardType]}`}>
+          <span className="brand-tag" aria-label={`Card type: ${BRAND[cardType]}`}>
             {BRAND[cardType]}
           </span>
         )

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { MAX_ATTEMPTS, usePaymentStore } from '../store/paymentStore';
-import { formatMoney, shortId } from '../utils/format';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
+import { MAX_ATTEMPTS, usePaymentStore } from '../store/paymentStore';
+import { formatMoney } from '../utils/format';
+import { Icon, type IconName } from './Icon';
 
 interface Props {
   onEditCard: () => void; // back to the form, values kept
@@ -28,7 +29,6 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
   if (!current || status === 'idle') return null;
   const { payload, error } = current;
   const money = formatMoney(payload.amount, payload.currency);
-  const canRetry = attempt < MAX_ATTEMPTS;
   const attemptText = `Attempt ${attempt} of ${MAX_ATTEMPTS}`;
 
   if (status === 'processing') {
@@ -36,39 +36,56 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
       <section className="status status-processing" aria-busy="true">
         <div className="spinner" aria-hidden="true" />
         <h2 ref={headingRef} tabIndex={-1}>Processing payment</h2>
-        <p>{money}</p>
+        <p className="figure">{money}</p>
         {attempt > 1 && <p className="muted">{attemptText}</p>}
         <p className="muted">
-          {slow ? "Still processing… please don't close or refresh this page." : 'This usually takes a couple of seconds.'}
+          {slow ? "Still processing. Please don't close or refresh this page" : 'This usually takes a couple of seconds'}
         </p>
       </section>
     );
   }
 
-  if (status === 'success') {
-    return (
-      <section className="status status-success">
-        <div className="icon" aria-hidden="true">✓</div>
-        <h2 ref={headingRef} tabIndex={-1}>Payment successful</h2>
-        <p>{money} paid.</p>
-        <p className="muted">Reference: <code>{payload.transactionId}</code></p>
-        <button type="button" className="primary" onClick={onNewPayment}>New payment</button>
-      </section>
-    );
-  }
+  const ICON: Record<'success' | 'failed' | 'timeout', IconName> = {
+    success: 'check',
+    failed: 'x',
+    timeout: 'clock',
+  };
+  const TITLE = {
+    success: 'Payment successful',
+    failed: 'Payment failed',
+    timeout: 'Payment timed out',
+  };
+  const canRetry = attempt < MAX_ATTEMPTS;
 
-  const timeout = status === 'timeout';
   return (
-    <section className={`status ${timeout ? 'status-timeout' : 'status-failed'}`}>
-      <div className="icon" aria-hidden="true">{timeout ? '⏱' : '✕'}</div>
-      <h2 ref={headingRef} tabIndex={-1}>{timeout ? 'Payment timed out' : 'Payment failed'}</h2>
-      <p>{error?.message}</p>
-      <p className="muted">{attemptText} · Transaction {shortId(payload.transactionId)}</p>
-      {canRetry ? (
+    <section className={`status status-${status}`}>
+      <div className="slip">
+        <div className="slip-head">
+          <span className="status-mark"><Icon name={ICON[status]} size={20} /></span>
+          <h2 ref={headingRef} tabIndex={-1}>{TITLE[status]}</h2>
+          <p className="figure">{money}</p>
+          {status !== 'success' && <p className="slip-note">{error?.message}</p>}
+        </div>
+        <div className="tear" aria-hidden="true" />
+        <dl className="slip-rows">
+          <div>
+            <dt>Transaction</dt>
+            <dd className="mono" title={payload.transactionId}>{payload.transactionId}</dd>
+          </div>
+          <div>
+            <dt>Attempt</dt>
+            <dd className="mono">{attempt} of {MAX_ATTEMPTS}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {status === 'success' ? (
         <div className="actions">
-          <button type="button" className="primary" onClick={() => void retry()}>
-            Retry ({attempt + 1} of {MAX_ATTEMPTS})
-          </button>
+          <button type="button" className="primary" onClick={onNewPayment}>New payment</button>
+        </div>
+      ) : canRetry ? (
+        <div className="actions">
+          <button type="button" className="primary" onClick={() => void retry()}>Retry payment</button>
           <button type="button" className="secondary" onClick={onEditCard}>Use a different card</button>
         </div>
       ) : (

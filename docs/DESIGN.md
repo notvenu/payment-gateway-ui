@@ -45,11 +45,16 @@ When the status is not Idle, the form area is replaced by the `StatusScreen`. Th
 Errors are shown per field and inline under the input, in red text with an icon (never colour alone). **Definitive** errors appear while typing. "Incomplete" errors appear on blur. Full rules: [STATE_MACHINE.md §5](STATE_MACHINE.md). Submit stays disabled until everything is valid, so no errors appear all at once on submit.
 
 ## 5. Visual language
-- **Tokens (CSS variables):** `--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`, `--success`, `--danger`, `--warning`, `--radius: 12px`, and a spacing scale of 4/8/12/16/24/32.
-- **Status colours:** success is green, failed is red, timeout is amber and processing is neutral. The colour always comes with an icon and text.
-- **Card preview:** an 85.6:54 aspect ratio (`aspect-ratio`), a brand gradient (Visa blue, Mastercard dark orange, Amex teal, unknown graphite), and digits in a monospace font.
-- **Contrast:** every text and background pair meets WCAG AA at 4.5:1 or higher.
-- **Motion:** only the spinner and a 150ms fade on the status screen. Both are turned off under `prefers-reduced-motion`.
+Direction: calm, exact, reassuring. World: receipts and ledgers.
+- **Surfaces:** one graphite ramp (`#fafafa` page, `#fff` panels, `#f4f4f5` raised), three text roles, hairline borders at 8% opacity. Input borders are stronger (50%) to keep 3:1 contrast.
+- **Accent:** one ink teal (`#0f5c55`) for the primary action and focus ring. Success, failed and timeout colours appear only on marks and status dots.
+- **Type:** Geist for the interface and Geist Mono for IDs, dates and card digits (both self-hosted via fontsource). Weights 400 and 500 only, sentence case, no tracked uppercase.
+- **Icons:** one inline line-icon set, 1.5 stroke, in the text colour.
+- **Card preview:** a matte object with a flat brand material, chip, embossed mono digits and a neutral sheen.
+- **Signature:** results and the detail dialog are a receipt slip with a tear line and a mono transaction ID.
+- **Spacing:** 4px grid. **Radius:** controls 8, cards and panels 16.
+- **Motion:** one easing curve, 150ms for feedback, 300ms for the result entrance. Button press scales to 0.98. Everything is disabled or slowed under `prefers-reduced-motion`.
+- **Contrast:** all text and control boundaries meet WCAG AA.
 
 ## 6. UX for real-world payments
 | Concern | Handling |

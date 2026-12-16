@@ -33,11 +33,11 @@ export function TransactionDetail() {
   return (
     <dialog ref={ref} onClose={() => select(null)} aria-labelledby="detail-title">
       <h2 id="detail-title">Transaction details</h2>
-      <dl>
+      <dl className="slip-rows">
         {rows.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
-            <dd>{v}</dd>
+            <dd className={k === 'Transaction ID' ? 'mono' : undefined}>{v}</dd>
           </div>
         ))}
       </dl>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 
 interface InputA11y {
   id: string;
@@ -29,8 +30,8 @@ export function Field({ name, label, error, hint, children }: Props) {
         'aria-invalid': error ? true : undefined,
       })}
       <p id={errId} className="error" hidden={!error}>
-        {error && <span aria-hidden="true">⚠ </span>}
-        {error}
+        <Icon name="alert" size={14} />
+        <span>{error}</span>
       </p>
     </div>
   );
