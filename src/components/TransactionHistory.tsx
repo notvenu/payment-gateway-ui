@@ -6,8 +6,7 @@ export function TransactionHistory() {
   const select = usePaymentStore((s) => s.select);
 
   return (
-    <section aria-labelledby="history-title" className="history">
-      <h2 id="history-title">Transaction history</h2>
+    <div className="history">
       {history.length === 0 ? (
         <p className="muted">No payments yet</p>
       ) : (
@@ -24,6 +23,6 @@ export function TransactionHistory() {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

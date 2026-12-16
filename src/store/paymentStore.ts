@@ -20,10 +20,12 @@ interface PaymentState {
   current: { payload: PaymentPayload; error?: PaymentError } | null; // memory only: holds PAN/CVV
   history: Transaction[];
   selectedId: string | null;
+  historyOpen: boolean;
   submit: (form: PaymentFormValues) => Promise<void>;
   retry: () => Promise<void>;
   reset: () => void;
   select: (id: string | null) => void;
+  setHistoryOpen: (open: boolean) => void;
 }
 
 // Not serialisable and shouldn't trigger renders, so it lives outside the store.
@@ -121,6 +123,7 @@ export const usePaymentStore = create<PaymentState>()(
         current: null,
         history: [],
         selectedId: null,
+        historyOpen: false,
         submit: (form) => run(buildPayload(form)),
         retry: async () => {
           const { status, current } = get();
@@ -133,6 +136,7 @@ export const usePaymentStore = create<PaymentState>()(
           set({ status: 'idle', current: null });
         },
         select: (selectedId) => set({ selectedId }),
+        setHistoryOpen: (historyOpen) => set({ historyOpen }),
       };
     },
     {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CardPreview } from './components/CardPreview';
+import { HistoryDrawer } from './components/HistoryDrawer';
 import { Icon } from './components/Icon';
 import { PaymentForm } from './components/PaymentForm';
 import { StatusScreen } from './components/StatusScreen';
 import { TransactionDetail } from './components/TransactionDetail';
-import { TransactionHistory } from './components/TransactionHistory';
+import { MERCHANT } from './config';
 import { usePaymentForm } from './hooks/usePaymentForm';
 import { usePaymentStore } from './store/paymentStore';
 import type { FieldName, PaymentStatus } from './types';
@@ -22,6 +23,8 @@ export default function App() {
   const form = usePaymentForm();
   const status = usePaymentStore((s) => s.status);
   const reset = usePaymentStore((s) => s.reset);
+  const count = usePaymentStore((s) => s.history.length);
+  const setHistoryOpen = usePaymentStore((s) => s.setHistoryOpen);
   const [pendingFocus, setPendingFocus] = useState<FieldName | null>(null);
 
   // After returning to the form, put focus where the user needs to continue.
@@ -51,28 +54,43 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-in">
           <span className="logo">
-            <span className="logo-mark" aria-hidden="true"><Icon name="card" size={16} /></span>
-            Payments
+            <span className="logo-mark" aria-hidden="true">{MERCHANT.initials}</span>
+            {MERCHANT.name}
           </span>
-          <span className="secure">
-            <Icon name="lock" size={14} />
-            Secure payment
-          </span>
+          <div className="topbar-actions">
+            <span className="secure">
+              <Icon name="lock" size={14} />
+              <span className="secure-text">Secure payment</span>
+            </span>
+            <button type="button" className="ghost" onClick={() => setHistoryOpen(true)}>
+              <Icon name="history" size={16} />
+              History
+              {count > 0 && <span className="count">{count}</span>}
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="app">
         <section className="checkout" aria-label="Payment">
           <aside className="summary">
-            <p className="summary-label">Amount due</p>
-            <p className="summary-amount" aria-live="off">{amountDue}</p>
+            <p className="summary-label">Pay {MERCHANT.name}</p>
+            <p className="summary-amount">{amountDue}</p>
+            <dl className="invoice">
+              <div><dt>Invoice</dt><dd>{MERCHANT.invoice}</dd></div>
+              <div><dt>For</dt><dd>{MERCHANT.description}</dd></div>
+              <div><dt>Due</dt><dd>{MERCHANT.due}</dd></div>
+            </dl>
             <CardPreview
               number={form.values.number}
               name={form.values.name}
               expiry={form.values.expiry}
               cardType={form.cardType}
             />
-            <p className="accepted">We accept <span className="tag">Visa</span> <span className="tag">Mastercard</span> <span className="tag">Amex</span></p>
+            <p className="accepted">
+              We accept <span className="tag">Visa</span> <span className="tag">Mastercard</span>{' '}
+              <span className="tag">Amex</span>
+            </p>
           </aside>
           <div className="pane">
             <div hidden={!idle}>
@@ -81,9 +99,8 @@ export default function App() {
             {!idle && <StatusScreen onEditCard={editCard} onNewPayment={newPayment} />}
           </div>
         </section>
-
-        <TransactionHistory />
       </main>
+      <HistoryDrawer />
       <TransactionDetail />
       <div className="sr-only" role="status" aria-live="polite">{ANNOUNCE[status]}</div>
     </>

@@ -31,7 +31,7 @@ export function PaymentForm({ form }: { form: Form }) {
               {...a11y}
               type="text"
               autoComplete="cc-name"
-              placeholder="Asha Rao"
+              placeholder="Name on card"
               value={values.name}
               onChange={(e) => setField('name', e.target.value)}
               onBlur={() => blur('name')}

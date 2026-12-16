@@ -22,7 +22,7 @@ Test card: `4242 4242 4242 4242` (Visa), `3782 822463 10005` (Amex, 4-digit CVV)
 
 ## Structure
 ```
-src/components  PaymentForm, CardInput, Field, CardPreview, StatusScreen, TransactionHistory, TransactionDetail
+src/components  PaymentForm, CardInput, Field, CardPreview, StatusScreen, HistoryDrawer, TransactionHistory, TransactionDetail
 src/hooks       usePaymentForm (field state, errors, validity), useFocusOnChange
 src/utils       card (detect/format/luhn), validation, format, errors
 src/services    mockGateway (payload + AbortSignal -> Promise)
@@ -30,6 +30,9 @@ src/store       paymentStore (Zustand: lifecycle, retry, persisted history)
 src/types       shared interfaces
 docs/           PRD, TRD, DESIGN, STATE_MACHINE, RISKS_AND_SCOPE, PLAN
 ```
+
+## Customising
+The merchant name, invoice number, description, due date and pre-filled amount live in `src/config.ts`. The merchant ("Brightwater Studio") is a fictional placeholder.
 
 ## Key decisions
 - **Zustand over Redux Toolkit:** one small slice (lifecycle + history, ~6 actions). Its `persist` middleware covers the localStorage requirement; RTK would add a slice, thunks and a provider for the same result.

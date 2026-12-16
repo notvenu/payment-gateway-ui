@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { CardType, FieldName, PaymentFormValues } from '../types';
 import { detectCardType, digitsOnly, formatCardNumber, formatExpiry } from '../utils/card';
+import { MERCHANT } from '../config';
 import { validateAll } from '../utils/validation';
 
 export const EMPTY_FORM: PaymentFormValues = {
@@ -8,7 +9,7 @@ export const EMPTY_FORM: PaymentFormValues = {
   number: '',
   expiry: '',
   cvv: '',
-  amount: '',
+  amount: MERCHANT.amount,
   currency: 'INR',
 };
 
