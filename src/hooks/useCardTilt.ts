@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const MAX_DEG = 7;
+const MAX_DEG = 3;
 
 /** Tilts the card toward a fine pointer via CSS vars. Off for touch and reduced motion. */
 export function useCardTilt<T extends HTMLElement>() {

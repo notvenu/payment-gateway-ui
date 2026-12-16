@@ -64,7 +64,7 @@ export default function App() {
           <div className="topbar-actions">
             <span className="secure">
               <Icon name="lock" size={14} />
-              <span className="secure-text">Secure payment</span>
+              <span className="secure-text">Cards are never stored</span>
             </span>
             <button type="button" className="ghost" onClick={() => setHistoryOpen(true)}>
               <Icon name="history" size={16} />

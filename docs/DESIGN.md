@@ -46,7 +46,7 @@ Errors are shown per field and inline under the input, in red text with an icon 
 
 ## 5. Visual language
 Direction: calm, exact, reassuring. World: receipts and ledgers.
-- **Page:** a hosted-payment layout. Header with the merchant mark and name, "Secure payment" and a History button. A summary pane (who you are paying, amount due that follows the amount field, invoice details, live card preview, accepted cards) beside the "Pay by card" form pane. The amount is pre-filled from the invoice but stays editable. History is a side drawer opened from the header, and each row opens a detail dialog. Merchant and invoice come from `src/config.ts`.
+- **Page:** a hosted-payment layout. Header with the merchant mark and name, "Cards are never stored" and a History button. A summary pane (who you are paying, amount due that follows the amount field, invoice details, live card preview, accepted cards) beside the "Pay by card" form pane. The amount is pre-filled from the invoice but stays editable. History is a side drawer opened from the header, and each row opens a detail dialog. Merchant and invoice come from `src/config.ts`.
 - **Surfaces:** one graphite ramp (`#fafafa` page, `#fff` panels, `#f4f4f5` raised), three text roles, hairline borders at 8% opacity. Input borders are stronger (50%) to keep 3:1 contrast.
 - **Accent:** one ink teal (`#0f5c55`) for the primary action and focus ring. Success, failed and timeout colours appear only on marks and status dots.
 - **Type:** Geist for the interface and Geist Mono for IDs, dates and card digits (both self-hosted via fontsource). Weights 400 and 500 only, sentence case, no tracked uppercase.
@@ -62,7 +62,7 @@ Direction: calm, exact, reassuring. World: receipts and ledgers.
 - **Metaphor:** a point-of-sale terminal and thermal paper.
 - **Motion verb:** print. Stepped and mechanical (`steps()` easing), never springy.
 - **Signature:** while processing, a stepped scan band reads the card; on any result the slip prints top-down (900ms, 18 steps) with its tear line and mono transaction ID.
-- **Idle:** a slow sheen drifts across the card (9s, transform only). Under a fine pointer the card tilts up to 7 degrees toward the cursor. Both are off for touch and reduced motion.
+- **At rest:** still. One 1.2s sheen sweeps the card when its brand is first detected, and under a fine pointer the card tilts up to 3 degrees toward the cursor. Both are off for touch and reduced motion.
 - **Supporting motion:** the amount ticks only the characters that change; primary and secondary buttons fill in six steps on hover (the print verb, not a colour swap); the form enters with one 40ms stagger.
 - **Screenshot frame:** the card beside a freshly printed slip.
 - **Scaled to the brief:** no loader, WebGL, smooth-scroll or page transitions. This is a single-screen checkout where speed and clarity are the job. Motion stays on `transform`, `opacity` and `clip-path`, and everything is disabled under `prefers-reduced-motion`.
