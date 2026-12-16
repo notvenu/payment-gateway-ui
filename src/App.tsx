@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AmountFigure } from './components/AmountFigure';
 import { CardPreview } from './components/CardPreview';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { Icon } from './components/Icon';
@@ -6,6 +7,7 @@ import { PaymentForm } from './components/PaymentForm';
 import { StatusScreen } from './components/StatusScreen';
 import { TransactionDetail } from './components/TransactionDetail';
 import { MERCHANT } from './config';
+import { useCardTilt } from './hooks/useCardTilt';
 import { usePaymentForm } from './hooks/usePaymentForm';
 import { usePaymentStore } from './store/paymentStore';
 import type { FieldName, PaymentStatus } from './types';
@@ -25,6 +27,7 @@ export default function App() {
   const reset = usePaymentStore((s) => s.reset);
   const count = usePaymentStore((s) => s.history.length);
   const setHistoryOpen = usePaymentStore((s) => s.setHistoryOpen);
+  const tiltRef = useCardTilt<HTMLElement>();
   const [pendingFocus, setPendingFocus] = useState<FieldName | null>(null);
 
   // After returning to the form, put focus where the user needs to continue.
@@ -51,6 +54,7 @@ export default function App() {
 
   return (
     <>
+      <a className="skip" href="#field-name">Skip to payment form</a>
       <header className="topbar">
         <div className="topbar-in">
           <span className="logo">
@@ -73,9 +77,9 @@ export default function App() {
 
       <main className="app">
         <section className="checkout" aria-label="Payment">
-          <aside className="summary">
-            <p className="summary-label">Pay {MERCHANT.name}</p>
-            <p className="summary-amount">{amountDue}</p>
+          <aside className="summary" ref={tiltRef}>
+            <h1 className="summary-label">Pay {MERCHANT.name}</h1>
+            <AmountFigure text={amountDue} />
             <dl className="invoice">
               <div><dt>Invoice</dt><dd>{MERCHANT.invoice}</dd></div>
               <div><dt>For</dt><dd>{MERCHANT.description}</dd></div>
@@ -86,6 +90,7 @@ export default function App() {
               name={form.values.name}
               expiry={form.values.expiry}
               cardType={form.cardType}
+              reading={status === 'processing'}
             />
             <p className="accepted">
               We accept <span className="tag">Visa</span> <span className="tag">Mastercard</span>{' '}

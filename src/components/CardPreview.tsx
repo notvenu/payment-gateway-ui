@@ -6,6 +6,7 @@ interface Props {
   name: string;
   expiry: string;
   cardType: CardType | null;
+  reading?: boolean; // processing: a scan band reads the card
 }
 
 const BRAND: Record<CardType, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'Amex' };
@@ -24,9 +25,10 @@ function mask(number: string, type: CardType | null): string {
     .join(' ');
 }
 
-export function CardPreview({ number, name, expiry, cardType }: Props) {
+export function CardPreview({ number, name, expiry, cardType, reading }: Props) {
   return (
-    <div className={`card-preview card-${cardType ?? 'unknown'}`} aria-hidden="true">
+    <div className={`card-preview card-${cardType ?? 'unknown'}${reading ? ' reading' : ''}`} aria-hidden="true">
+      <span className="scan" />
       <div className="card-top">
         <span className="chip" />
         <span className="card-brand">{cardType ? BRAND[cardType] : 'Card'}</span>
