@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { BANK } from '../config';
@@ -16,6 +17,15 @@ export const MAX_ATTEMPTS = 3;
 export const MAX_OTP_ATTEMPTS = 3;
 export const CLIENT_TIMEOUT_MS = 6000;
 const HISTORY_LIMIT = 50;
+
+/** Cross-fade between steps so panes never cut; skipped without browser support or under reduced motion. */
+function swap(fn: () => void) {
+  if (typeof document === 'undefined' || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    fn();
+    return;
+  }
+  document.startViewTransition(() => flushSync(fn));
+}
 
 export type OtpMode = 'inline' | 'bank';
 
@@ -100,7 +110,7 @@ export const usePaymentStore = create<PaymentState>()(
 
       const run = async (payload: PaymentPayload) => {
         if (get().status === 'processing') return; // double-submit guard
-        set({ status: 'processing', current: { payload }, otpMode: 'inline' });
+        swap(() => set({ status: 'processing', current: { payload }, otpMode: 'inline' }));
         record(payload, 'processing');
 
         const ctrl = new AbortController();
@@ -114,21 +124,21 @@ export const usePaymentStore = create<PaymentState>()(
           if (!isCurrent()) return;
           if (res.status === 'success') {
             const paidAt = new Date().toISOString();
-            set({ status: 'success', current: { payload, result: { gatewayRef: res.gatewayRef, paidAt } } });
+            swap(() => set({ status: 'success', current: { payload, result: { gatewayRef: res.gatewayRef, paidAt } } }));
             record(payload, 'success', undefined, res.gatewayRef);
           } else {
             const error: PaymentError = {
               kind: 'declined',
               message: `Payment declined: ${res.reason}`,
             };
-            set({ status: 'failed', current: { payload, error } });
+            swap(() => set({ status: 'failed', current: { payload, error } }));
             record(payload, 'failed', res.reason);
           }
         } catch (e) {
           if (!isCurrent()) return;
           const error = toPaymentError(e);
           const status = error.kind === 'timeout' ? 'timeout' : 'failed';
-          set({ status, current: { payload, error } });
+          swap(() => set({ status, current: { payload, error } }));
           record(payload, status, error.message);
         } finally {
           clearTimeout(timer);
@@ -145,7 +155,7 @@ export const usePaymentStore = create<PaymentState>()(
         // Card details are valid: the bank verifies with a one-time code before the charge is attempted.
         submit: (form) => {
           if (get().status !== 'idle') return; // double-submit guard
-          set({ status: 'otp', current: { payload: buildPayload(form), otpWrong: 0 }, otpMode: 'inline' });
+          swap(() => set({ status: 'otp', current: { payload: buildPayload(form), otpWrong: 0 }, otpMode: 'inline' }));
         },
         verifyOtp: async (code) => {
           const { status, current } = get();
@@ -160,7 +170,7 @@ export const usePaymentStore = create<PaymentState>()(
               kind: 'otp',
               message: 'Too many incorrect codes. The payment was not completed and no money was taken.',
             };
-            set({ status: 'failed', current: { payload: current.payload, error, otpWrong: wrong }, otpMode: 'inline' });
+            swap(() => set({ status: 'failed', current: { payload: current.payload, error, otpWrong: wrong }, otpMode: 'inline' }));
             record(current.payload, 'failed', 'Verification failed');
           } else {
             set({ current: { ...current, otpWrong: wrong } });
@@ -174,14 +184,14 @@ export const usePaymentStore = create<PaymentState>()(
           const payload = { ...current.payload, attempt: current.payload.attempt + 1 };
           // A failed verification needs a fresh code; a declined or timed-out payment is already verified.
           if (current.error?.kind === 'otp') {
-            set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline' });
+            swap(() => set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline' }));
             return;
           }
           await run(payload);
         },
         reset: () => {
           controller = null;
-          set({ status: 'idle', current: null, otpMode: 'inline' });
+          swap(() => set({ status: 'idle', current: null, otpMode: 'inline' }));
         },
         select: (selectedId) => set({ selectedId }),
         setHistoryOpen: (historyOpen) => set({ historyOpen }),

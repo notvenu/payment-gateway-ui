@@ -307,3 +307,10 @@ button.link:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
 .otp-wait-title { margin: 0; font-weight: 500; }
 .otp-wait .otp-lead { margin: 0; }
 .spinner.sm { display: inline-block; width: 16px; height: 16px; margin: 0 8px -3px 0; border-color: rgb(255 255 255 / 0.35); border-top-color: #fff; }
+
+/* stable step height so the pane doesn't collapse between code entry and processing */
+.checkout:not(.done) .pane { min-height: 520px; }
+.status-processing { display: grid; align-content: center; min-height: 440px; }
+/* where View Transitions cross-fade the steps, the per-pane fade-in would blank the new view first */
+@supports (view-transition-name: none) { .status, .pane > div:not([hidden]), .otp-wait { animation: none; } }
+::view-transition-group(root) { animation-duration: 300ms; animation-timing-function: var(--ease); }
