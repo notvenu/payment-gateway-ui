@@ -1,3 +1,4 @@
+import { INR_PER_USD } from '../config';
 import type { Currency } from '../types';
 
 export const formatMoney = (amount: number, currency: Currency): string =>
@@ -12,3 +13,9 @@ export const formatDate = (iso: string): string =>
   );
 
 export const shortId = (id: string): string => id.slice(0, 8);
+
+/** Convert an amount string between currencies at the fixed demo rate, to 2 decimals. */
+export const convertAmount = (amount: string, to: Currency): string => {
+  const n = Number(amount);
+  return (to === 'USD' ? n / INR_PER_USD : n * INR_PER_USD).toFixed(2);
+};

@@ -8,6 +8,9 @@ export const MERCHANT = {
   amount: '4280.00',
 } as const;
 
+/** Fixed demo rate used when the currency selector changes the amount. */
+export const INR_PER_USD = 92;
+
 /** The issuing bank used by the simulated verification step. Fictional; nothing here is a real bank. */
 export const BANK = {
   name: 'Example Bank',
