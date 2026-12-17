@@ -55,8 +55,9 @@ button.ghost:hover { background: var(--raised); }
 .count { font-family: var(--mono); font-size: 12px; line-height: 20px; min-width: 20px; padding: 0 4px; text-align: center; background: var(--raised); border-radius: 4px; color: var(--text-2); }
 .icon-btn { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: transparent; color: var(--text-2); }
 .icon-btn:hover { background: var(--raised); }
-@media (max-width: 520px) { .secure { display: none; } }
+button.ghost { white-space: nowrap; }
 .secure { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+@media (max-width: 520px) { .secure { display: none; } }
 .app { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
 .checkout { display: grid; grid-template-columns: 1fr; background: var(--surface); border: 1px solid var(--hair); border-radius: 16px; overflow: hidden; }
 .summary { background: var(--raised); padding: 20px; border-bottom: 1px solid var(--hair); }
@@ -212,7 +213,7 @@ dialog .secondary { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 3s; }
-  .status, .slip, .tick, fieldset > *, .scan, .card-visa::after, .card-mastercard::after, .card-amex::after { animation: none; }
+  .status, .slip, .receipt-wrap, .pane > div, .otp-body, .otp-wait, .tick, fieldset > *, .scan, .card-visa::after, .card-mastercard::after, .card-amex::after { animation: none; }
   .reading .scan { opacity: 0; }
   .card-preview, button, input, select { transition: none; }
 }
@@ -236,3 +237,73 @@ dialog .secondary { width: 100%; }
 /* the page underneath waits to enter until the curtain lifts */
 .booting fieldset > *, .booting .tick { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .intro { display: none; } }
+
+/* otp step */
+.otp h2 { margin-bottom: 8px; }
+.otp-lead { margin: 0 0 24px; color: var(--text-2); font-size: 14px; line-height: 20px; }
+.otp-lead strong { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.otp-input { min-height: 56px; text-align: center; font-family: var(--mono); font-size: 24px; letter-spacing: 0.4em; padding-left: calc(12px + 0.4em); }
+.otp-meta { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin: -4px 0 16px; font-size: 13px; }
+button.link { min-height: 36px; padding: 8px 0; background: none; border: 0; color: var(--accent); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+button.link:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
+.otp-cancel { margin-top: 12px; }
+.hint { margin: 16px 0 0; text-align: center; font-size: 13px; line-height: 16px; color: var(--muted); }
+.or { display: flex; align-items: center; gap: 12px; margin: 24px 0 12px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ''; flex: 1; height: 0; border-top: 1px solid var(--hair); }
+.bank-link { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* simulated bank page: its own identity, nothing shared with the merchant chrome */
+.bank { --accent: #1b3a6b; --accent-hover: #142c52; min-height: 100dvh; background: #eef1f6; }
+.bank-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--hair); color: var(--text-2); font-size: 13px; line-height: 16px; overflow-wrap: anywhere; }
+.bank-main { display: grid; justify-items: center; padding: 32px 16px 64px; }
+.bank-card { width: min(440px, 100%); padding: 24px; background: var(--surface); border: 1px solid var(--hair); border-radius: 16px; }
+.bank-brand { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.bank-card h1 { font-size: 20px; line-height: 28px; margin: 24px 0 16px; }
+.bank .slip-rows { margin-bottom: 24px; }
+.bank .slip-rows div { padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.bank-note { margin: 16px 0 0; text-align: center; font-size: 13px; line-height: 16px; color: var(--muted); }
+
+/* success receipt */
+.success-mark { width: 56px; height: 56px; animation: pop 300ms var(--ease) 500ms both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+.check-draw { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 450ms var(--ease) 750ms forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (prefers-reduced-motion: reduce) { .success-mark { animation: none; } .check-draw { animation: none; stroke-dashoffset: 0; } }
+
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; border: 0; animation: none; clip-path: none; background: #fff; }
+}
+
+/* success: the summary pane steps aside and a thermal-style receipt prints on its own */
+.checkout.done { display: block; background: none; border: 0; overflow: visible; }
+.checkout.done .pane { max-width: 400px; margin: 0 auto; padding: 0; }
+.status-success .slip-note { margin: 4px 0 24px !important; }
+.receipt-wrap { filter: drop-shadow(0 1px 3px rgb(23 23 23 / 0.14)); animation: print 1200ms steps(24, end) 300ms both; }
+.receipt { padding: 24px 24px 32px; background: var(--paper); font-family: var(--mono); font-size: 13px; line-height: 20px; text-align: left; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%; }
+.receipt p { margin: 0; text-align: center; color: var(--text-2); }
+.receipt .receipt-merchant { color: var(--text); font-size: 16px; line-height: 24px; font-weight: 500; }
+.receipt hr { border: 0; border-top: 1px dashed rgb(23 23 23 / 0.32); margin: 16px 0; }
+.receipt hr.solid { border-top-style: solid; margin-bottom: 8px; }
+.receipt dl { margin: 0; }
+.receipt dl div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+.receipt dt { color: var(--text-2); }
+.receipt dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.receipt-total div { font-size: 16px; line-height: 24px; font-weight: 500; }
+.receipt-total dt { color: var(--text); }
+.receipt .receipt-ids div { flex-direction: column; gap: 0; padding: 4px 0; }
+.receipt-ids dt { line-height: 16px; }
+.receipt-ids dd { text-align: left; font-size: 12px; }
+.barcode { height: 40px; margin: 20px 8px 12px; background: repeating-linear-gradient(90deg, var(--text) 0 2px, transparent 2px 4px, var(--text) 4px 5px, transparent 5px 9px, var(--text) 9px 12px, transparent 12px 14px); }
+.receipt .receipt-thanks { margin-top: 8px; }
+@media print { .receipt-wrap { filter: none; } .receipt { mask: none; } }
+
+/* smooth hand-offs between steps: each pane eases in; waits show a spinner and a plain line */
+.pane > div:not([hidden]), .otp-body, .otp-wait { animation: rise 300ms var(--ease) both; }
+.otp-wait { display: grid; justify-items: center; gap: 4px; padding: 32px 0 24px; text-align: center; }
+.otp-wait .spinner { margin-bottom: 16px; }
+.otp-wait-title { margin: 0; font-weight: 500; }
+.otp-wait .otp-lead { margin: 0; }
+.spinner.sm { display: inline-block; width: 16px; height: 16px; margin: 0 8px -3px 0; border-color: rgb(255 255 255 / 0.35); border-top-color: #fff; }

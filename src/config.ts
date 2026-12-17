@@ -7,3 +7,11 @@ export const MERCHANT = {
   due: '28 Dec 2026',
   amount: '4280.00',
 } as const;
+
+/** The issuing bank used by the simulated verification step. Fictional; nothing here is a real bank. */
+export const BANK = {
+  name: 'Example Bank',
+  initials: 'EB',
+  host: 'secure.examplebank.example', // reserved .example TLD: cannot resolve to a real site
+  otp: '123456', // the simulation accepts only this code
+} as const;

@@ -3,6 +3,7 @@ import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { MAX_ATTEMPTS, usePaymentStore } from '../store/paymentStore';
 import { formatMoney } from '../utils/format';
 import { Icon, type IconName } from './Icon';
+import { SuccessScreen } from './SuccessScreen';
 
 interface Props {
   onEditCard: () => void; // back to the form, values kept
@@ -26,7 +27,7 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
     return () => clearTimeout(t);
   }, [status, attempt]);
 
-  if (!current || status === 'idle') return null;
+  if (!current || status === 'idle' || status === 'otp') return null; // the OTP step has its own screen
   const { payload, error } = current;
   const money = formatMoney(payload.amount, payload.currency);
   const attemptText = `Attempt ${attempt} of ${MAX_ATTEMPTS}`;
@@ -45,16 +46,10 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
     );
   }
 
-  const ICON: Record<'success' | 'failed' | 'timeout', IconName> = {
-    success: 'check',
-    failed: 'x',
-    timeout: 'clock',
-  };
-  const TITLE = {
-    success: 'Payment successful',
-    failed: 'Payment failed',
-    timeout: 'Payment timed out',
-  };
+  if (status === 'success') return <SuccessScreen headingRef={headingRef} onNewPayment={onNewPayment} />;
+
+  const ICON: Record<'failed' | 'timeout', IconName> = { failed: 'x', timeout: 'clock' };
+  const TITLE = { failed: 'Payment failed', timeout: 'Payment timed out' };
   const canRetry = attempt < MAX_ATTEMPTS;
 
   return (
@@ -64,7 +59,7 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
           <span className="status-mark"><Icon name={ICON[status]} size={20} /></span>
           <h2 ref={headingRef} tabIndex={-1}>{TITLE[status]}</h2>
           <p className="figure">{money}</p>
-          {status !== 'success' && <p className="slip-note">{error?.message}</p>}
+          <p className="slip-note">{error?.message}</p>
         </div>
         <div className="tear" aria-hidden="true" />
         <dl className="slip-rows">
@@ -79,11 +74,7 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
         </dl>
       </div>
 
-      {status === 'success' ? (
-        <div className="actions">
-          <button type="button" className="primary" onClick={onNewPayment}>New payment</button>
-        </div>
-      ) : canRetry ? (
+      {canRetry ? (
         <div className="actions">
           <button type="button" className="primary" onClick={() => void retry()}>Retry payment</button>
           <button type="button" className="secondary" onClick={onEditCard}>Use a different card</button>

@@ -15,6 +15,10 @@ npm run build      # typecheck + production build -> dist/
 ```
 Requires Node 18+ and a secure context (HTTPS or localhost) for `crypto.randomUUID()`.
 
+## OTP step
+
+After the card details the bank asks for a one-time code. This is a simulation: the correct code is `123456`, three wrong codes fail the payment (no charge), and the code can be entered in the page or on a simulated page of a fictional bank. It sits on top of the five required states as an extra `otp` state.
+
 ## Try each outcome
 Outcomes are random (60% success / 25% declined / 15% timeout). To force one, add a query param:
 `/?outcome=success`, `/?outcome=failed`, `/?outcome=timeout`.

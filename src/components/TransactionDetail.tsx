@@ -25,6 +25,7 @@ export function TransactionDetail() {
         ['Cardholder', tx.cardholderName],
         ['Attempts', `${tx.attempts} of 3`],
         ...(tx.failureReason ? ([['Reason', tx.failureReason]] as [string, string][]) : []),
+        ...(tx.gatewayRef ? ([['Reference', tx.gatewayRef]] as [string, string][]) : []),
         ['Created', formatDate(tx.createdAt)],
         ['Last updated', formatDate(tx.updatedAt)],
       ]

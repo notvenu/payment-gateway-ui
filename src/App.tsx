@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AmountFigure } from './components/AmountFigure';
 import { CardPreview } from './components/CardPreview';
+import { BankPage } from './components/BankPage';
 import { Intro, shouldPlayIntro } from './components/Intro';
+import { OtpScreen } from './components/OtpScreen';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { Icon } from './components/Icon';
 import { PaymentForm } from './components/PaymentForm';
@@ -16,6 +18,7 @@ import { formatMoney } from './utils/format';
 
 const ANNOUNCE: Record<PaymentStatus, string> = {
   idle: '',
+  otp: 'Contacting your bank',
   processing: 'Processing payment',
   success: 'Payment successful',
   failed: 'Payment failed',
@@ -26,6 +29,7 @@ export default function App() {
   const form = usePaymentForm();
   const status = usePaymentStore((s) => s.status);
   const reset = usePaymentStore((s) => s.reset);
+  const otpMode = usePaymentStore((s) => s.otpMode);
   const count = usePaymentStore((s) => s.history.length);
   const setHistoryOpen = usePaymentStore((s) => s.setHistoryOpen);
   const tiltRef = useCardTilt<HTMLElement>();
@@ -55,6 +59,9 @@ export default function App() {
   const due = Number(form.values.amount);
   const amountDue = formatMoney(Number.isFinite(due) ? due : 0, form.values.currency);
 
+  // The code is being entered on the (simulated) bank's own page, which replaces the whole screen.
+  if (status === 'otp' && otpMode === 'bank') return <BankPage />;
+
   return (
     <>
       {intro && <Intro onDone={endIntro} />}
@@ -81,7 +88,8 @@ export default function App() {
       </header>
 
       <main className="app">
-        <section className="checkout" aria-label="Payment">
+        <section className={status === 'success' ? 'checkout done' : 'checkout'} aria-label="Payment">
+          {status !== 'success' && (
           <aside className="summary" ref={tiltRef}>
             <h1 className="summary-label">Pay {MERCHANT.name}</h1>
             <AmountFigure text={amountDue} />
@@ -102,11 +110,13 @@ export default function App() {
               <span className="tag">Amex</span>
             </p>
           </aside>
+          )}
           <div className="pane">
             <div hidden={!idle}>
               <PaymentForm form={form} />
             </div>
-            {!idle && <StatusScreen onEditCard={editCard} onNewPayment={newPayment} />}
+            {status === 'otp' && <OtpScreen onBack={editCard} />}
+            {!idle && status !== 'otp' && <StatusScreen onEditCard={editCard} onNewPayment={newPayment} />}
           </div>
         </section>
       </main>

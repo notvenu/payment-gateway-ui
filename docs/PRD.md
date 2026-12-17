@@ -13,7 +13,7 @@ We need a checkout UI that takes card details, sends them to a simulated gateway
 | G5 | Everyone can use it | Works at 375px and 1280px, labelled inputs, aria-describedby on errors, focus managed |
 
 ## 3. Non-goals
-- Real money movement, PCI compliance, 3-D Secure or OTP, and saved cards.
+- Real money movement, PCI compliance, real 3-D Secure (the OTP step is a simulation: code 123456), and saved cards.
 - Accounts and authentication.
 - A real backend. The gateway is mocked in the frontend (see TRD §2).
 - Refunds, cancellation after submit, and partial payments.

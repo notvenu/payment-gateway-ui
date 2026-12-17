@@ -12,7 +12,11 @@ stateDiagram-v2
   Timeout --> Processing: retry [attempt < 3] / same txnId, attempt+1
   Failed --> Idle: "Use a different card" / keep form values
   Timeout --> Idle: "Use a different card"
-  Success --> Idle: "New payment" / clear form
+  Idle --> Otp: submit / simulated bank hand-off (~1.5s), then code entry (inline or on the bank page)
+  Otp --> Processing: correct code (123456) / verifying ~0.9s, then gateway call
+  Otp --> Failed: 3 wrong codes / kind otp, no charge
+  Failed --> Otp: retry after an otp failure / same txnId, attempt+1
+  Success --> Idle: "Back to home" / clear form
   Failed --> Idle: final failure → "Start over" [attempt = 3]
   Timeout --> Idle: final failure → "Start over" [attempt = 3]
 ```
@@ -42,7 +46,8 @@ stateDiagram-v2
 |-------|--------|----------------------|-------------------|
 | Idle | Form + preview | Cardholder name (only after returning from a result screen, not on first load) | — |
 | Processing | Spinner, amount, "Attempt N of 3"; "Still processing…" after 3s | Status heading | `aria-live="polite"`: "Processing payment" |
-| Success | Check icon, amount, txn ID, "New payment" | Success heading | "Payment successful" |
+| Otp | "Contacting your bank" wait, then code field with Resend, a cancel action and an "Enter the code on your bank's website" option (full-page simulated bank, fictional) | Code field | "Contacting your bank" |
+| Success | Thermal-style receipt (merchant, date, invoice, card, total, txn ID, reference), Print, Copy ID, "Back to home"; the summary pane steps aside | Success heading | "Payment successful" |
 | Failed | Reason, attempt count, Retry / Use a different card | Failed heading | "Payment failed: {reason}" |
 | Timeout | Timeout copy, attempt count, Retry / Use a different card | Timeout heading | "Payment timed out" |
 

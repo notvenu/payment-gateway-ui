@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BANK } from '../config';
 import type { GatewayResponse, PaymentFormValues } from '../types';
 
 vi.mock('../services/mockGateway', () => ({ processPayment: vi.fn() }));
 import { processPayment } from '../services/mockGateway';
-import { CLIENT_TIMEOUT_MS, MAX_ATTEMPTS, usePaymentStore } from './paymentStore';
+import { CLIENT_TIMEOUT_MS, MAX_ATTEMPTS, MAX_OTP_ATTEMPTS, usePaymentStore } from './paymentStore';
 
 const mocked = vi.mocked(processPayment);
+const s = usePaymentStore;
 const form: PaymentFormValues = {
   name: 'Asha Rao',
   number: '4242 4242 4242 4242',
@@ -19,9 +21,14 @@ const declined = (transactionId: string): GatewayResponse => ({
   transactionId,
   reason: 'Insufficient funds',
 });
+/** Submit the card, then enter the correct one-time code. Resolves when the payment settles. */
+const pay = async () => {
+  s.getState().submit(form);
+  return s.getState().verifyOtp(BANK.otp);
+};
 
 beforeEach(() => {
-  usePaymentStore.setState({ status: 'idle', current: null, history: [], selectedId: null });
+  s.setState({ status: 'idle', current: null, history: [], selectedId: null, otpMode: 'inline' });
   mocked.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -29,10 +36,9 @@ afterEach(() => vi.useRealTimers());
 describe('payment store', () => {
   it('retries reuse the txn id, never duplicate history, and stop at 3 attempts', async () => {
     mocked.mockImplementation(async (p) => declined(p.transactionId));
-    const s = usePaymentStore;
-    await s.getState().submit(form);
+    await pay();
     const id = s.getState().current!.payload.transactionId;
-    await s.getState().retry();
+    await s.getState().retry(); // already verified: no second code
     await s.getState().retry();
     expect(s.getState().current!.payload.attempt).toBe(MAX_ATTEMPTS);
     await s.getState().retry(); // blocked
@@ -43,11 +49,46 @@ describe('payment store', () => {
     expect(s.getState().history[0]).not.toHaveProperty('cvv');
   });
 
-  it('ignores a second submit while processing', async () => {
+  it('submit waits for the one-time code and does not charge yet', () => {
+    s.getState().submit(form);
+    expect(s.getState().status).toBe('otp');
+    expect(mocked).not.toHaveBeenCalled();
+    expect(s.getState().history).toHaveLength(0);
+  });
+
+  it('a wrong code is rejected and counted; the right one then charges', async () => {
+    mocked.mockImplementation(async (p) => ({ status: 'success', transactionId: p.transactionId, gatewayRef: 'GW' }));
+    s.getState().submit(form);
+    expect(await s.getState().verifyOtp('000000')).toBe(false);
+    expect(s.getState().status).toBe('otp');
+    expect(s.getState().current!.otpWrong).toBe(1);
+    expect(mocked).not.toHaveBeenCalled();
+    expect(await s.getState().verifyOtp(BANK.otp)).toBe(true);
+    expect(s.getState().status).toBe('success');
+    expect(mocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('too many wrong codes fail the payment; retry asks for a new code on the same txn id', async () => {
+    s.getState().submit(form);
+    const id = s.getState().current!.payload.transactionId;
+    for (let i = 0; i < MAX_OTP_ATTEMPTS; i++) await s.getState().verifyOtp('111111');
+    expect(s.getState().status).toBe('failed');
+    expect(s.getState().current!.error!.kind).toBe('otp');
+    expect(mocked).not.toHaveBeenCalled();
+    expect(s.getState().history).toHaveLength(1);
+    await s.getState().retry();
+    expect(s.getState().status).toBe('otp');
+    expect(s.getState().current!.payload.transactionId).toBe(id);
+    expect(s.getState().current!.payload.attempt).toBe(2);
+    expect(s.getState().current!.otpWrong).toBe(0);
+  });
+
+  it('ignores a second submit while a payment is in flight', () => {
     mocked.mockImplementation(() => new Promise(() => {}));
-    const s = usePaymentStore;
-    void s.getState().submit(form);
-    void s.getState().submit(form);
+    s.getState().submit(form);
+    s.getState().submit(form);
+    void s.getState().verifyOtp(BANK.otp);
+    s.getState().submit(form);
     expect(mocked).toHaveBeenCalledTimes(1);
   });
 
@@ -59,22 +100,24 @@ describe('payment store', () => {
           signal.addEventListener('abort', () => rej(new DOMException('x', 'AbortError'))),
         ),
     );
-    const s = usePaymentStore;
-    const p = s.getState().submit(form);
+    const p = pay();
     await vi.advanceTimersByTimeAsync(CLIENT_TIMEOUT_MS);
     await p;
     expect(s.getState().status).toBe('timeout');
     expect(s.getState().history[0].status).toBe('timeout');
   });
 
-  it('records success', async () => {
+  it('records success with the gateway reference and paid-at time', async () => {
     mocked.mockImplementation(async (p) => ({
       status: 'success',
       transactionId: p.transactionId,
-      gatewayRef: 'GW',
+      gatewayRef: 'GW-ABC',
     }));
-    await usePaymentStore.getState().submit(form);
-    expect(usePaymentStore.getState().status).toBe('success');
-    expect(usePaymentStore.getState().history[0].last4).toBe('4242');
+    await pay();
+    expect(s.getState().status).toBe('success');
+    expect(s.getState().history[0].last4).toBe('4242');
+    expect(s.getState().history[0].gatewayRef).toBe('GW-ABC');
+    expect(s.getState().current!.result!.gatewayRef).toBe('GW-ABC');
+    expect(s.getState().current!.result!.paidAt).toMatch(/^\d{4}-/);
   });
 });

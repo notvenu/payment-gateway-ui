@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { BANK } from '../config';
 import { processPayment } from '../services/mockGateway';
 import type {
   PaymentError,
@@ -12,20 +13,33 @@ import { detectCardType, digitsOnly } from '../utils/card';
 import { toPaymentError } from '../utils/errors';
 
 export const MAX_ATTEMPTS = 3;
+export const MAX_OTP_ATTEMPTS = 3;
 export const CLIENT_TIMEOUT_MS = 6000;
 const HISTORY_LIMIT = 50;
 
+export type OtpMode = 'inline' | 'bank';
+
+interface Current {
+  payload: PaymentPayload;
+  error?: PaymentError;
+  otpWrong?: number; // wrong codes entered so far in this attempt
+  result?: { gatewayRef: string; paidAt: string };
+}
+
 interface PaymentState {
   status: PaymentStatus;
-  current: { payload: PaymentPayload; error?: PaymentError } | null; // memory only: holds PAN/CVV
+  current: Current | null; // memory only: holds PAN/CVV
   history: Transaction[];
   selectedId: string | null;
   historyOpen: boolean;
-  submit: (form: PaymentFormValues) => Promise<void>;
+  otpMode: OtpMode; // where the code is entered: this page or the (simulated) bank page
+  submit: (form: PaymentFormValues) => void;
+  verifyOtp: (code: string) => Promise<boolean>;
   retry: () => Promise<void>;
   reset: () => void;
   select: (id: string | null) => void;
   setHistoryOpen: (open: boolean) => void;
+  setOtpMode: (mode: OtpMode) => void;
 }
 
 // Not serialisable and shouldn't trigger renders, so it lives outside the store.
@@ -63,6 +77,7 @@ export const usePaymentStore = create<PaymentState>()(
         p: PaymentPayload,
         status: Transaction['status'],
         failureReason?: string,
+        gatewayRef?: string,
       ) => {
         const now = new Date().toISOString();
         const prev = get().history.find((t) => t.id === p.transactionId);
@@ -76,6 +91,7 @@ export const usePaymentStore = create<PaymentState>()(
           cardholderName: p.card.name,
           attempts: p.attempt,
           failureReason,
+          gatewayRef: gatewayRef ?? prev?.gatewayRef,
           createdAt: prev?.createdAt ?? now,
           updatedAt: now,
         };
@@ -84,7 +100,7 @@ export const usePaymentStore = create<PaymentState>()(
 
       const run = async (payload: PaymentPayload) => {
         if (get().status === 'processing') return; // double-submit guard
-        set({ status: 'processing', current: { payload } });
+        set({ status: 'processing', current: { payload }, otpMode: 'inline' });
         record(payload, 'processing');
 
         const ctrl = new AbortController();
@@ -97,8 +113,9 @@ export const usePaymentStore = create<PaymentState>()(
           const res = await processPayment(payload, ctrl.signal);
           if (!isCurrent()) return;
           if (res.status === 'success') {
-            set({ status: 'success' });
-            record(payload, 'success');
+            const paidAt = new Date().toISOString();
+            set({ status: 'success', current: { payload, result: { gatewayRef: res.gatewayRef, paidAt } } });
+            record(payload, 'success', undefined, res.gatewayRef);
           } else {
             const error: PaymentError = {
               kind: 'declined',
@@ -124,19 +141,51 @@ export const usePaymentStore = create<PaymentState>()(
         history: [],
         selectedId: null,
         historyOpen: false,
-        submit: (form) => run(buildPayload(form)),
+        otpMode: 'inline',
+        // Card details are valid: the bank verifies with a one-time code before the charge is attempted.
+        submit: (form) => {
+          if (get().status !== 'idle') return; // double-submit guard
+          set({ status: 'otp', current: { payload: buildPayload(form), otpWrong: 0 }, otpMode: 'inline' });
+        },
+        verifyOtp: async (code) => {
+          const { status, current } = get();
+          if (status !== 'otp' || !current) return false;
+          if (code === BANK.otp) {
+            await run(current.payload);
+            return true;
+          }
+          const wrong = (current.otpWrong ?? 0) + 1;
+          if (wrong >= MAX_OTP_ATTEMPTS) {
+            const error: PaymentError = {
+              kind: 'otp',
+              message: 'Too many incorrect codes. The payment was not completed and no money was taken.',
+            };
+            set({ status: 'failed', current: { payload: current.payload, error, otpWrong: wrong }, otpMode: 'inline' });
+            record(current.payload, 'failed', 'Verification failed');
+          } else {
+            set({ current: { ...current, otpWrong: wrong } });
+          }
+          return false;
+        },
         retry: async () => {
           const { status, current } = get();
           if (status !== 'failed' && status !== 'timeout') return;
           if (!current || current.payload.attempt >= MAX_ATTEMPTS) return;
-          await run({ ...current.payload, attempt: current.payload.attempt + 1 });
+          const payload = { ...current.payload, attempt: current.payload.attempt + 1 };
+          // A failed verification needs a fresh code; a declined or timed-out payment is already verified.
+          if (current.error?.kind === 'otp') {
+            set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline' });
+            return;
+          }
+          await run(payload);
         },
         reset: () => {
           controller = null;
-          set({ status: 'idle', current: null });
+          set({ status: 'idle', current: null, otpMode: 'inline' });
         },
         select: (selectedId) => set({ selectedId }),
         setHistoryOpen: (historyOpen) => set({ historyOpen }),
+        setOtpMode: (otpMode) => set({ otpMode }),
       };
     },
     {
