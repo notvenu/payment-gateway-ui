@@ -316,3 +316,7 @@ button.link:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
 ::view-transition-group(root) { animation-duration: 300ms; animation-timing-function: var(--ease); }
 
 .form-note { margin: -8px 0 20px; padding: 12px 16px; background: var(--raised); border: 1px solid var(--hair); border-left: 2px solid var(--warning); border-radius: 8px; font-size: 14px; line-height: 20px; }
+
+.filters { display: flex; gap: 8px; margin-bottom: 16px; }
+.chip { min-height: 36px; padding: 4px 12px; background: transparent; color: var(--text-2); border-color: var(--hair); font-size: 14px; }
+.chip[aria-pressed='true'] { background: var(--raised); color: var(--text); border-color: var(--text-2); }

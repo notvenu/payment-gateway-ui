@@ -4,14 +4,16 @@ import { formatMoney } from '../utils/format';
 
 export const INTRO_MS = 2200;
 
-/** Skipped for reduced motion, and with ?nointro (handy for reviewers and tests). */
+/** Plays once per browser session. Skipped for reduced motion, and with ?nointro (handy for reviewers and tests). */
 export const shouldPlayIntro = (): boolean =>
   !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-  !new URLSearchParams(location.search).has('nointro');
+  !new URLSearchParams(location.search).has('nointro') &&
+  !sessionStorage.getItem('intro-seen');
 
 /** Card feeds into a terminal slot, the invoice slip prints, the curtain lifts. Any key or click skips. */
 export function Intro({ onDone }: { onDone: () => void }) {
   useEffect(() => {
+    sessionStorage.setItem('intro-seen', '1');
     const t = setTimeout(onDone, INTRO_MS);
     window.addEventListener('keydown', onDone);
     return () => {

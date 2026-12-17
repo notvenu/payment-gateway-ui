@@ -42,7 +42,7 @@ interface PaymentState {
   history: Transaction[];
   selectedId: string | null;
   historyOpen: boolean;
-  carry: { transactionId: string; attempt: number; note: string } | null; // CVV re-entry: the next submit continues this payment
+  carry: { transactionId: string; attempt: number; note: string; key: string } | null; // CVV re-entry: the next submit continues this payment if amount, currency and card are unchanged
   otpMode: OtpMode; // where the code is entered: this page or the (simulated) bank page
   submit: (form: PaymentFormValues) => void;
   verifyOtp: (code: string) => Promise<boolean>;
@@ -73,6 +73,8 @@ function buildPayload(f: PaymentFormValues): PaymentPayload {
     },
   };
 }
+
+const payloadKey = (p: PaymentPayload) => `${p.amount}|${p.currency}|${p.card.number}`;
 
 const upsert = (history: Transaction[], tx: Transaction): Transaction[] => {
   const i = history.findIndex((t) => t.id === tx.id);
@@ -161,7 +163,8 @@ export const usePaymentStore = create<PaymentState>()(
           if (get().status !== 'idle') return; // double-submit guard
           const { carry } = get();
           const payload = buildPayload(form);
-          if (carry) Object.assign(payload, { transactionId: carry.transactionId, attempt: carry.attempt });
+          // Changing the amount or the card makes it a different payment: it gets its own transaction id.
+          if (carry && carry.key === payloadKey(payload)) Object.assign(payload, { transactionId: carry.transactionId, attempt: carry.attempt });
           swap(() => set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline', carry: null }));
         },
         verifyOtp: async (code) => {
@@ -198,7 +201,7 @@ export const usePaymentStore = create<PaymentState>()(
           if (status !== 'failed' || current?.error?.kind !== 'cvv' || current.payload.attempt >= MAX_ATTEMPTS) return;
           const attempt = current.payload.attempt + 1;
           const note = `Enter your CVV again to retry this payment. Attempt ${attempt} of ${MAX_ATTEMPTS}.`;
-          swap(() => set({ status: 'idle', current: null, otpMode: 'inline', carry: { transactionId: current.payload.transactionId, attempt, note } }));
+          swap(() => set({ status: 'idle', current: null, otpMode: 'inline', carry: { transactionId: current.payload.transactionId, attempt, note, key: payloadKey(current.payload) } }));
         },
         reset: () => {
           controller = null;

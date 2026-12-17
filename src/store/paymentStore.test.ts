@@ -78,6 +78,17 @@ describe('payment store', () => {
     expect(s.getState().history).toHaveLength(1);
   });
 
+  it('changing the amount after a CVV decline starts a new transaction', async () => {
+    mocked.mockImplementationOnce(async (p) => ({ status: 'failed', transactionId: p.transactionId, reason: 'Incorrect CVV', field: 'cvv' }));
+    mocked.mockImplementation(async (p) => ({ status: 'success', transactionId: p.transactionId, gatewayRef: 'GW' }));
+    await pay();
+    const id = s.getState().current!.payload.transactionId;
+    s.getState().fixCvv();
+    s.getState().submit({ ...form, amount: '250' });
+    expect(s.getState().current!.payload.transactionId).not.toBe(id);
+    expect(s.getState().current!.payload.attempt).toBe(1);
+  });
+
   it('drops the full card number and CVV from memory once paid', async () => {
     mocked.mockImplementation(async (p) => ({ status: 'success', transactionId: p.transactionId, gatewayRef: 'GW' }));
     await pay();

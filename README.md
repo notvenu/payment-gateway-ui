@@ -19,9 +19,13 @@ Requires Node 18+ and a secure context (HTTPS or localhost) for `crypto.randomUU
 
 After the card details the bank asks for a one-time code. This is a simulation: the correct code is `123456`, three wrong codes fail the payment (no charge), and the code can be entered in the page or on a simulated page of a fictional bank. It sits on top of the five required states as an extra `otp` state.
 
+## Tests
+
+`npm test` runs the unit tests (store, validation, card and currency utils). `npm run build && npm run e2e` drives the whole flow in a real browser: OTP and the bank page, wrong CVV re-entry, retry asking for a new code, currency conversion, the history filter and the intro. `BROWSER=firefox` and `NO_VT=1` (a browser without View Transitions) are supported.
+
 ## Try each outcome
 Outcomes are random (60% success / 25% declined / 15% timeout). To force one, add a query param:
-`/?outcome=success`, `/?outcome=failed`, `/?outcome=timeout`.
+`/?outcome=success`, `/?outcome=failed`, `/?outcome=timeout`. `/?outcome=failed&decline=cvv` forces the wrong-CVV decline, and `?nointro` skips the intro (which otherwise plays once per browser session).
 Test card: `4242 4242 4242 4242` (Visa), `3782 822463 10005` (Amex, 4-digit CVV), any future expiry.
 
 ## Structure
