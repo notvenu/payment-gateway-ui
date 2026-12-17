@@ -49,6 +49,9 @@ The merchant name, invoice number, description, due date and pre-filled amount l
 - A refresh mid-payment marks that row "Interrupted — status unknown" rather than leaving it processing.
 - The mock only remembers settled successes by transaction ID (in memory). Declines are not cached so retries can be demonstrated.
 
+- The amount is a user-entered field with an INR/USD selector, as the brief requires. It is pre-filled from the placeholder invoice in `src/config.ts` and can be changed or cleared.
+- A ~2s intro plays on load (card feeds into a terminal, receipt prints, curtain lifts). Any key or click skips it, `?nointro` disables it, and reduced motion skips it.
+
 ## Known limitations
 - No real backend; the idempotency cache resets on page refresh.
 - No cancel button during processing; no dark mode.

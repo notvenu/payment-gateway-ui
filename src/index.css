@@ -216,3 +216,23 @@ dialog .secondary { width: 100%; }
   .reading .scan { opacity: 0; }
   .card-preview, button, input, select { transition: none; }
 }
+
+/* intro: card feeds into a terminal slot, the invoice slip prints, the curtain lifts (about 2.1s) */
+.intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--accent); color: #fff; cursor: pointer; animation: curtain 520ms var(--ease) 1600ms both; }
+@keyframes curtain { to { clip-path: inset(0 0 100% 0); } }
+.intro-stage { width: 240px; display: flex; flex-direction: column; align-items: center; }
+.intro-brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; margin-bottom: 24px; animation: rise 400ms var(--ease) both; }
+.intro-brand .logo-mark { background: #fff; color: var(--accent); }
+.intro-feed { width: 160px; height: 100px; overflow: hidden; }
+.intro-card { position: relative; width: 160px; height: 100px; border-radius: 12px; background: var(--paper); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); animation: feed 1100ms var(--ease) 150ms both; }
+.intro-card .chip { position: absolute; left: 16px; top: 16px; width: 32px; height: 24px; }
+.intro-lines { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 8px; border-radius: 4px; background: rgb(23 23 23 / 0.16); }
+@keyframes feed { 0% { opacity: 0; transform: translateY(-16px); } 28% { opacity: 1; transform: translateY(0); } 42% { transform: translateY(0); } 100% { opacity: 1; transform: translateY(100%); } }
+.intro-slot { width: 240px; height: 4px; border-radius: 2px; background: #fff; transform-origin: left; animation: slot 400ms var(--ease) 100ms both; }
+@keyframes slot { from { transform: scaleX(0); } }
+.intro-slip { width: 192px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; background: var(--paper); color: var(--text); border-radius: 0 0 8px 8px; animation: print 700ms steps(12, end) 1000ms both; }
+.intro-slip .mono { color: var(--text-2); font-size: 12px; line-height: 16px; }
+.intro-amount { font-size: 22px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* the page underneath waits to enter until the curtain lifts */
+.booting fieldset > *, .booting .tick { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }

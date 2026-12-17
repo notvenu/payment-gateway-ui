@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AmountFigure } from './components/AmountFigure';
 import { CardPreview } from './components/CardPreview';
+import { Intro, shouldPlayIntro } from './components/Intro';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { Icon } from './components/Icon';
 import { PaymentForm } from './components/PaymentForm';
@@ -28,6 +29,8 @@ export default function App() {
   const count = usePaymentStore((s) => s.history.length);
   const setHistoryOpen = usePaymentStore((s) => s.setHistoryOpen);
   const tiltRef = useCardTilt<HTMLElement>();
+  const [intro, setIntro] = useState(shouldPlayIntro);
+  const endIntro = useCallback(() => setIntro(false), []);
   const [pendingFocus, setPendingFocus] = useState<FieldName | null>(null);
 
   // After returning to the form, put focus where the user needs to continue.
@@ -54,6 +57,8 @@ export default function App() {
 
   return (
     <>
+      {intro && <Intro onDone={endIntro} />}
+      <div className={intro ? 'booting' : undefined} inert={intro}>
       <a className="skip" href="#field-name">Skip to payment form</a>
       <header className="topbar">
         <div className="topbar-in">
@@ -105,6 +110,7 @@ export default function App() {
           </div>
         </section>
       </main>
+      </div>
       <HistoryDrawer />
       <TransactionDetail />
       <div className="sr-only" role="status" aria-live="polite">{ANNOUNCE[status]}</div>
