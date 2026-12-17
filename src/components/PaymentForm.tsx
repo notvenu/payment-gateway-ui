@@ -12,6 +12,7 @@ export function PaymentForm({ form }: { form: Form }) {
   const { values, errors, isValid, cardType, setField, setCurrency, blur } = form;
   const processing = usePaymentStore((s) => s.status === 'processing');
   const submit = usePaymentStore((s) => s.submit);
+  const note = usePaymentStore((s) => s.carry?.note);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -24,6 +25,7 @@ export function PaymentForm({ form }: { form: Form }) {
   return (
     <form onSubmit={onSubmit} noValidate aria-labelledby="form-title">
       <h2 id="form-title">Pay by card</h2>
+      {note && <p className="form-note" role="status">{note}</p>}
       <fieldset disabled={processing}>
         <Field name="name" label="Cardholder name" error={errors.name}>
           {(a11y) => (

@@ -42,10 +42,12 @@ interface PaymentState {
   history: Transaction[];
   selectedId: string | null;
   historyOpen: boolean;
+  carry: { transactionId: string; attempt: number; note: string } | null; // CVV re-entry: the next submit continues this payment
   otpMode: OtpMode; // where the code is entered: this page or the (simulated) bank page
   submit: (form: PaymentFormValues) => void;
   verifyOtp: (code: string) => Promise<boolean>;
   retry: () => Promise<void>;
+  fixCvv: () => void;
   reset: () => void;
   select: (id: string | null) => void;
   setHistoryOpen: (open: boolean) => void;
@@ -124,13 +126,14 @@ export const usePaymentStore = create<PaymentState>()(
           if (!isCurrent()) return;
           if (res.status === 'success') {
             const paidAt = new Date().toISOString();
-            swap(() => set({ status: 'success', current: { payload, result: { gatewayRef: res.gatewayRef, paidAt } } }));
+            // Settled: keep only what the receipt shows (brand, last 4), drop the full number and CVV from memory.
+            const card = { ...payload.card, number: payload.card.number.slice(-4), cvv: '' };
+            swap(() => set({ status: 'success', current: { payload: { ...payload, card }, result: { gatewayRef: res.gatewayRef, paidAt } } }));
             record(payload, 'success', undefined, res.gatewayRef);
           } else {
-            const error: PaymentError = {
-              kind: 'declined',
-              message: `Payment declined: ${res.reason}`,
-            };
+            const error: PaymentError = res.field
+              ? { kind: 'cvv', message: `Payment declined: ${res.reason}. Enter the security code from your card again. No money was taken.` }
+              : { kind: 'declined', message: `Payment declined: ${res.reason}` };
             swap(() => set({ status: 'failed', current: { payload, error } }));
             record(payload, 'failed', res.reason);
           }
@@ -152,10 +155,14 @@ export const usePaymentStore = create<PaymentState>()(
         selectedId: null,
         historyOpen: false,
         otpMode: 'inline',
+        carry: null,
         // Card details are valid: the bank verifies with a one-time code before the charge is attempted.
         submit: (form) => {
           if (get().status !== 'idle') return; // double-submit guard
-          swap(() => set({ status: 'otp', current: { payload: buildPayload(form), otpWrong: 0 }, otpMode: 'inline' }));
+          const { carry } = get();
+          const payload = buildPayload(form);
+          if (carry) Object.assign(payload, { transactionId: carry.transactionId, attempt: carry.attempt });
+          swap(() => set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline', carry: null }));
         },
         verifyOtp: async (code) => {
           const { status, current } = get();
@@ -182,16 +189,20 @@ export const usePaymentStore = create<PaymentState>()(
           if (status !== 'failed' && status !== 'timeout') return;
           if (!current || current.payload.attempt >= MAX_ATTEMPTS) return;
           const payload = { ...current.payload, attempt: current.payload.attempt + 1 };
-          // A failed verification needs a fresh code; a declined or timed-out payment is already verified.
-          if (current.error?.kind === 'otp') {
-            swap(() => set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline' }));
-            return;
-          }
-          await run(payload);
+          if (current.error?.kind === 'cvv') return; // a retry can't fix a wrong CVV: use fixCvv
+          // Every attempt is verified again with a fresh code, on the same transaction id.
+          swap(() => set({ status: 'otp', current: { payload, otpWrong: 0 }, otpMode: 'inline' }));
+        },
+        fixCvv: () => {
+          const { status, current } = get();
+          if (status !== 'failed' || current?.error?.kind !== 'cvv' || current.payload.attempt >= MAX_ATTEMPTS) return;
+          const attempt = current.payload.attempt + 1;
+          const note = `Enter your CVV again to retry this payment. Attempt ${attempt} of ${MAX_ATTEMPTS}.`;
+          swap(() => set({ status: 'idle', current: null, otpMode: 'inline', carry: { transactionId: current.payload.transactionId, attempt, note } }));
         },
         reset: () => {
           controller = null;
-          swap(() => set({ status: 'idle', current: null, otpMode: 'inline' }));
+          swap(() => set({ status: 'idle', current: null, otpMode: 'inline', carry: null }));
         },
         select: (selectedId) => set({ selectedId }),
         setHistoryOpen: (historyOpen) => set({ historyOpen }),

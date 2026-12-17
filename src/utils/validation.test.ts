@@ -33,7 +33,9 @@ describe('validation', () => {
     expect(validateAmount('10.50')).toBeNull();
     expect(validateAmount('10.505')?.message).toBe('Max 2 decimal places');
     expect(validateAmount('0')).not.toBeNull();
-    expect(validateAmount('2000000')?.message).toBe('Amount too large');
+    expect(validateAmount('2000000')?.message).toBe('Maximum is ₹10,00,000.00');
+    expect(validateAmount('10000', 'USD')).toBeNull();
+    expect(validateAmount('10001', 'USD')?.message).toBe('Maximum is $10,000.00');
   });
   it('name', () => {
     expect(validateName('A')).not.toBeNull();

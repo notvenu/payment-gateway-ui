@@ -28,7 +28,7 @@ const pay = async () => {
 };
 
 beforeEach(() => {
-  s.setState({ status: 'idle', current: null, history: [], selectedId: null, otpMode: 'inline' });
+  s.setState({ status: 'idle', current: null, history: [], selectedId: null, otpMode: 'inline', carry: null });
   mocked.mockReset();
 });
 afterEach(() => vi.useRealTimers());
@@ -38,8 +38,11 @@ describe('payment store', () => {
     mocked.mockImplementation(async (p) => declined(p.transactionId));
     await pay();
     const id = s.getState().current!.payload.transactionId;
-    await s.getState().retry(); // already verified: no second code
-    await s.getState().retry();
+    for (let i = 2; i <= MAX_ATTEMPTS; i++) {
+      await s.getState().retry();
+      expect(s.getState().status).toBe('otp'); // every retry is verified again
+      await s.getState().verifyOtp(BANK.otp);
+    }
     expect(s.getState().current!.payload.attempt).toBe(MAX_ATTEMPTS);
     await s.getState().retry(); // blocked
     expect(mocked).toHaveBeenCalledTimes(3);
@@ -47,6 +50,40 @@ describe('payment store', () => {
     expect(s.getState().history).toHaveLength(1);
     expect(s.getState().history[0].attempts).toBe(3);
     expect(s.getState().history[0]).not.toHaveProperty('cvv');
+  });
+
+  it('retry does not charge until a new code is entered', async () => {
+    mocked.mockImplementation(async (p) => declined(p.transactionId));
+    await pay();
+    await s.getState().retry();
+    expect(s.getState().status).toBe('otp');
+    expect(mocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('a wrong CVV is re-entered, not retried, and continues the same transaction', async () => {
+    mocked.mockImplementationOnce(async (p) => ({ status: 'failed', transactionId: p.transactionId, reason: 'Incorrect CVV', field: 'cvv' }));
+    mocked.mockImplementation(async (p) => ({ status: 'success', transactionId: p.transactionId, gatewayRef: 'GW' }));
+    await pay();
+    const id = s.getState().current!.payload.transactionId;
+    expect(s.getState().current!.error!.kind).toBe('cvv');
+    await s.getState().retry(); // no-op for a CVV decline
+    expect(s.getState().status).toBe('failed');
+    s.getState().fixCvv();
+    expect(s.getState().status).toBe('idle');
+    expect(s.getState().carry!.attempt).toBe(2);
+    await pay(); // the form is submitted again with the corrected CVV
+    expect(s.getState().current!.payload.transactionId).toBe(id);
+    expect(s.getState().current!.payload.attempt).toBe(2);
+    expect(s.getState().status).toBe('success');
+    expect(s.getState().history).toHaveLength(1);
+  });
+
+  it('drops the full card number and CVV from memory once paid', async () => {
+    mocked.mockImplementation(async (p) => ({ status: 'success', transactionId: p.transactionId, gatewayRef: 'GW' }));
+    await pay();
+    const card = s.getState().current!.payload.card;
+    expect(card.number).toBe('4242');
+    expect(card.cvv).toBe('');
   });
 
   it('submit waits for the one-time code and does not charge yet', () => {

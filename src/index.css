@@ -274,7 +274,7 @@ button.link:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
 @media print {
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; border: 0; animation: none; clip-path: none; background: #fff; }
+  .print-area { position: absolute; left: 50%; top: 0; width: 380px; translate: -50% 0; border: 0; animation: none; clip-path: none; background: #fff; }
 }
 
 /* success: the summary pane steps aside and a thermal-style receipt prints on its own */
@@ -314,3 +314,5 @@ button.link:disabled { color: var(--muted); text-decoration: none; opacity: 1; }
 /* where View Transitions cross-fade the steps, the per-pane fade-in would blank the new view first */
 @supports (view-transition-name: none) { .status, .pane > div:not([hidden]), .otp-wait { animation: none; } }
 ::view-transition-group(root) { animation-duration: 300ms; animation-timing-function: var(--ease); }
+
+.form-note { margin: -8px 0 20px; padding: 12px 16px; background: var(--raised); border: 1px solid var(--hair); border-left: 2px solid var(--warning); border-radius: 8px; font-size: 14px; line-height: 20px; }

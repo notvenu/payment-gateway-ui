@@ -7,12 +7,13 @@ import { SuccessScreen } from './SuccessScreen';
 
 interface Props {
   onEditCard: () => void; // back to the form, values kept
+  onFixCvv: () => void; // back to the form with the CVV cleared
   onNewPayment: () => void; // back to a cleared form
 }
 
 const SLOW_AFTER_MS = 3000;
 
-export function StatusScreen({ onEditCard, onNewPayment }: Props) {
+export function StatusScreen({ onEditCard, onFixCvv, onNewPayment }: Props) {
   const status = usePaymentStore((s) => s.status);
   const current = usePaymentStore((s) => s.current);
   const retry = usePaymentStore((s) => s.retry);
@@ -76,7 +77,11 @@ export function StatusScreen({ onEditCard, onNewPayment }: Props) {
 
       {canRetry ? (
         <div className="actions">
-          <button type="button" className="primary" onClick={() => void retry()}>Retry payment</button>
+          {error?.kind === 'cvv' ? (
+            <button type="button" className="primary" onClick={onFixCvv}>Re-enter CVV</button>
+          ) : (
+            <button type="button" className="primary" onClick={() => void retry()}>Retry payment</button>
+          )}
           <button type="button" className="secondary" onClick={onEditCard}>Use a different card</button>
         </div>
       ) : (

@@ -41,7 +41,7 @@ interface PaymentPayload {
 
 type GatewayResponse =
   | { status: 'success'; transactionId: string; gatewayRef: string }
-  | { status: 'failed';  transactionId: string; reason: string };
+  | { status: 'failed';  transactionId: string; reason: string; field?: 'cvv' };  // field: the entry the bank rejected
 
 type PaymentErrorKind = 'declined' | 'timeout' | 'network' | 'unknown';
 interface PaymentError { kind: PaymentErrorKind; message: string }  // message is user-facing copy
@@ -92,7 +92,8 @@ interface PaymentState {
   selectedId: string | null;            // the detail dialog
   // actions
   submit(form: PaymentFormValues): Promise<void>;  // new transaction ID, attempt 1
-  retry(): Promise<void>;                          // same ID, attempt + 1
+  retry(): Promise<void>;                          // back to the OTP step, same ID, attempt + 1
+  fixCvv(): void;                                  // wrong CVV: form with CVV cleared; `carry` keeps the ID and attempt for the next submit
   reset(): void;                                   // → idle; form values are kept by the form
   select(id: string | null): void;
 }
@@ -136,8 +137,14 @@ Card detection: Visa `^4`; Mastercard `^5[1-5]` or `^2(2[2-9]|[3-6]\d|7[01]|720)
 
 ## 8. Testing
 - `utils/*.test.ts`: detection, formatting, Luhn, every validator branch, and expiry at a month boundary (with a fake clock).
-- `store/paymentStore.test.ts`: retry keeps the ID, history has no duplicates, the 4th attempt is blocked, and a 6s abort ends in `timeout` (Vitest fake timers plus a mocked gateway).
+- `store/paymentStore.test.ts`: retry keeps the ID and asks for a new code, history has no duplicates, the 4th attempt is blocked, a wrong CVV is re-entered on the same transaction, OTP limits, the card number and CVV are dropped from memory once paid, and a 6s abort ends in `timeout` (Vitest fake timers plus a mocked gateway).
 - Manual: the PRD §7 demo script at 375px and 1280px, keyboard only, plus a screen reader check of live regions.
 
 ## 9. Deployment
 `npm run build` produces `dist/`, deployed on Vercel with the Vite preset. No environment variables. The README contains the live URL and the repository link.
+
+## Amount limits and conversion
+The maximum amount is per currency (₹10,00,000 and $10,000, about the same size at the demo rate). Changing the currency converts the amount at a fixed ₹92 = $1 (`INR_PER_USD`), remembering the original figure so converting back is exact.
+
+## OTP step and memory hygiene
+After the card form the store enters `otp` (simulated code `123456`, three wrong codes fail the payment with no charge). A settled payment replaces the full card number with its last 4 digits and clears the CVV in `current`, and the form is cleared.

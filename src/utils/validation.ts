@@ -1,7 +1,8 @@
-import type { CardType, FieldName, PaymentFormValues } from '../types';
+import type { CardType, Currency, FieldName, PaymentFormValues } from '../types';
+import { formatMoney } from './format';
 import { cardLength, cvvLength, detectCardType, digitsOnly, luhn } from './card';
 
-export const MAX_AMOUNT = 1_000_000;
+export const MAX_AMOUNT = { INR: 1_000_000, USD: 10_000 } as const; // roughly the same size at the demo rate
 
 /**
  * Each validator returns a message or null, plus whether the error is
@@ -52,13 +53,13 @@ export const validateCvv = (v: string, type: CardType | null): R => {
   return null;
 };
 
-export const validateAmount = (v: string): R => {
+export const validateAmount = (v: string, currency: Currency = 'INR'): R => {
   if (!v) return err('Enter an amount', false);
   if (!/^\d*\.?\d*$/.test(v)) return err('Enter a valid amount', true);
   if (/\.\d{3,}$/.test(v)) return err('Max 2 decimal places', true);
   const n = Number(v);
   if (!(n > 0)) return err('Amount must be greater than 0', false);
-  if (n > MAX_AMOUNT) return err('Amount too large', true);
+  if (n > MAX_AMOUNT[currency]) return err(`Maximum is ${formatMoney(MAX_AMOUNT[currency], currency)}`, true);
   return null;
 };
 
@@ -72,7 +73,7 @@ export function validateAll(
     number: validateNumber(v.number),
     expiry: validateExpiry(v.expiry, now),
     cvv: validateCvv(v.cvv, type),
-    amount: validateAmount(v.amount),
+    amount: validateAmount(v.amount, v.currency),
   };
 }
 

@@ -20,9 +20,9 @@ export interface PaymentPayload {
 
 export type GatewayResponse =
   | { status: 'success'; transactionId: string; gatewayRef: string }
-  | { status: 'failed'; transactionId: string; reason: string };
+  | { status: 'failed'; transactionId: string; reason: string; field?: 'cvv' }; // field: the entry the bank rejected
 
-export type PaymentErrorKind = 'declined' | 'timeout' | 'network' | 'otp' | 'unknown';
+export type PaymentErrorKind = 'declined' | 'cvv' | 'timeout' | 'network' | 'otp' | 'unknown';
 export interface PaymentError {
   kind: PaymentErrorKind;
   message: string; // always user-facing copy

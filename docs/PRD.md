@@ -59,10 +59,11 @@ States: **Idle → Processing → Success | Failed | Timeout** (full map in [STA
 ### FR-6 Failure and retry
 | ID | Requirement |
 |----|-------------|
-| FR-6.1 | Failed and Timeout screens offer **Retry**. |
+| FR-6.1 | Failed and Timeout screens offer **Retry**. Every retry returns to the OTP step for a fresh code before the payment is attempted again. |
 | FR-6.2 | A transaction gets at most 3 attempts. The UI shows "Attempt N of 3". |
 | FR-6.3 | After the 3rd failed attempt, Retry is disabled and a final failure message is shown. |
 | FR-6.4 | Retries reuse the same transaction ID, so the history row is updated in place and never duplicated. |
+| FR-6.6 | A wrong CVV (a decline a retry cannot fix) offers **Re-enter CVV** instead of Retry. It clears and focuses the CVV field, keeps the other values, and the next submit continues the same transaction and attempt count. |
 | FR-6.5 | "Use a different card" returns to the form with its values kept. Submitting from there creates a **new** transaction, because the payload changed. |
 
 ### FR-7 Transaction history
@@ -82,7 +83,7 @@ Each row shows the ID (shortened, with the full ID in the detail view), amount a
 1. An empty form has Submit disabled. Typing `4242…` shows the Visa badge and formats the number. The preview updates.
 2. Entering `12/20` shows "Card has expired". Typing `378282246310005` switches to Amex, and the CVV then requires 4 digits.
 3. Submitting shows Processing (~2s). Double-clicking does not start a second request.
-4. Forcing a failure (`?outcome=failed`) shows the reason, "Attempt 1 of 3" and Retry. Retrying twice more ends at the final failure, with Retry disabled.
+4. Forcing a failure (`?outcome=failed`) shows the reason, "Attempt 1 of 3" and Retry. Each retry asks for a new code; retrying twice more ends at the final failure, with Retry disabled. `?outcome=failed&decline=cvv` forces the wrong-CVV decline, which offers Re-enter CVV instead.
 5. Forcing a timeout (`?outcome=timeout`) shows the Timeout screen at 6s, not 8s.
 6. After a refresh the history is still there and has one row per transaction (not one per attempt). Clicking a row opens its details.
 7. At 375px there is no overflow. Tabbing through the whole flow works, and after a result screen appears, focus is on its heading.

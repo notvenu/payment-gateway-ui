@@ -8,14 +8,14 @@ stateDiagram-v2
   Processing --> Success: gateway success (~2s)
   Processing --> Failed: gateway decline | network error | unknown error
   Processing --> Timeout: 6s client abort
-  Failed --> Processing: retry [attempt < 3] / same txnId, attempt+1
-  Timeout --> Processing: retry [attempt < 3] / same txnId, attempt+1
+  Failed --> Otp: retry [attempt < 3] / same txnId, attempt+1, a fresh code is required
+  Timeout --> Otp: retry [attempt < 3] / same txnId, attempt+1, a fresh code is required
+  Failed --> Idle: wrong CVV → "Re-enter CVV" [attempt < 3] / CVV cleared, same txnId carried, attempt+1
   Failed --> Idle: "Use a different card" / keep form values
   Timeout --> Idle: "Use a different card"
   Idle --> Otp: submit / simulated bank hand-off (~1.5s), then code entry (inline or on the bank page)
   Otp --> Processing: correct code (123456) / verifying ~0.9s, then gateway call
   Otp --> Failed: 3 wrong codes / kind otp, no charge
-  Failed --> Otp: retry after an otp failure / same txnId, attempt+1
   Success --> Idle: "Back to home" / clear form
   Failed --> Idle: final failure → "Start over" [attempt = 3]
   Timeout --> Idle: final failure → "Start over" [attempt = 3]
@@ -30,7 +30,8 @@ stateDiagram-v2
 | Processing | `NetworkError` | — | Failed | `error = {network}`, update row |
 | Processing | abort at 6s | — | Timeout | mock clears its 8s timer; update row → `timeout` |
 | Processing | `submit` / `retry` | — | *(ignored)* | double-submit guard |
-| Failed / Timeout | `retry` | `attempt < 3` | Processing | **same `txnId`**, `attempt++`, update the same row (no new row) |
+| Failed / Timeout | `retry` | `attempt < 3`, error is not `cvv` | Otp | **same `txnId`**, `attempt++`; a new code is needed before the gateway is called again, so no row is added |
+| Failed (kind `cvv`) | `fixCvv` | `attempt < 3` | Idle | the gateway rejected the CVV, which a retry cannot fix: the CVV field is cleared and focused, `carry = {txnId, attempt+1}`, and the next submit continues the **same** transaction (no new row) |
 | Failed / Timeout | `retry` | `attempt = 3` | *(blocked)* | Retry button is disabled; the action returns early as well |
 | Failed / Timeout | `editCard` | — | Idle | `current = null`; form keeps its values; the next submit gets a **new** `txnId` |
 | Success | `newPayment` | — | Idle | `current = null`; form is cleared |
@@ -48,7 +49,7 @@ stateDiagram-v2
 | Processing | Spinner, amount, "Attempt N of 3"; "Still processing…" after 3s | Status heading | `aria-live="polite"`: "Processing payment" |
 | Otp | "Contacting your bank" wait, then code field with Resend, a cancel action and an "Enter the code on your bank's website" option (full-page simulated bank, fictional) | Code field | "Contacting your bank" |
 | Success | Thermal-style receipt (merchant, date, invoice, card, total, txn ID, reference), Print, Copy ID, "Back to home"; the summary pane steps aside | Success heading | "Payment successful" |
-| Failed | Reason, attempt count, Retry / Use a different card | Failed heading | "Payment failed: {reason}" |
+| Failed | Reason, attempt count, Retry (or "Re-enter CVV" for a wrong CVV) / Use a different card | Failed heading | "Payment failed: {reason}" |
 | Timeout | Timeout copy, attempt count, Retry / Use a different card | Timeout heading | "Payment timed out" |
 
 Headings have `tabIndex={-1}` so they can take focus without becoming tab stops.
@@ -68,7 +69,7 @@ stateDiagram-v2
   processing --> success
   processing --> failed
   processing --> timeout
-  failed --> processing: retry (same row)
-  timeout --> processing: retry (same row)
+  failed --> otp: retry (same row)
+  timeout --> otp: retry (same row)
 ```
 A row is created once per `txnId` and is only updated in place after that.

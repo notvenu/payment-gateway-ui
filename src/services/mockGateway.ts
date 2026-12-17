@@ -4,7 +4,12 @@ import { NetworkError } from '../utils/errors';
 export const PROCESSING_MS = 2000;
 export const TIMEOUT_RESPONSE_MS = 8000;
 
-const DECLINE_REASONS = ['Insufficient funds', 'Card declined', 'Do not honour', 'Incorrect CVV'];
+const DECLINES: { reason: string; field?: 'cvv' }[] = [
+  { reason: 'Insufficient funds' },
+  { reason: 'Card declined' },
+  { reason: 'Do not honour' },
+  { reason: 'Incorrect CVV', field: 'cvv' }, // retrying can't fix this: the CVV has to be entered again
+];
 
 type Outcome = 'success' | 'failed' | 'timeout';
 
@@ -52,8 +57,9 @@ export function processPayment(
       signal.removeEventListener('abort', onAbort);
       const { transactionId } = payload;
       if (outcome === 'failed') {
-        const reason = DECLINE_REASONS[Math.floor(Math.random() * DECLINE_REASONS.length)];
-        resolve({ status: 'failed', transactionId, reason });
+        const forced = typeof location !== 'undefined' && new URLSearchParams(location.search).get('decline') === 'cvv';
+        const d = forced ? DECLINES[DECLINES.length - 1] : DECLINES[Math.floor(Math.random() * DECLINES.length)];
+        resolve({ status: 'failed', transactionId, ...d });
         return;
       }
       const res: GatewayResponse = prior ?? {

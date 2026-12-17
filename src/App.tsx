@@ -29,6 +29,7 @@ export default function App() {
   const form = usePaymentForm();
   const status = usePaymentStore((s) => s.status);
   const reset = usePaymentStore((s) => s.reset);
+  const fixCvv = usePaymentStore((s) => s.fixCvv);
   const otpMode = usePaymentStore((s) => s.otpMode);
   const count = usePaymentStore((s) => s.history.length);
   const setHistoryOpen = usePaymentStore((s) => s.setHistoryOpen);
@@ -45,9 +46,20 @@ export default function App() {
     }
   }, [status, pendingFocus]);
 
+  // Once paid, the card details have done their job: clear them from the form too.
+  const { clear: clearForm } = form;
+  useEffect(() => {
+    if (status === 'success') clearForm();
+  }, [status, clearForm]);
+
   const editCard = () => {
     reset();
     setPendingFocus('number');
+  };
+  const fixCvvAndFocus = () => {
+    fixCvv();
+    form.setField('cvv', '');
+    setPendingFocus('cvv');
   };
   const newPayment = () => {
     reset();
@@ -116,7 +128,7 @@ export default function App() {
               <PaymentForm form={form} />
             </div>
             {status === 'otp' && <OtpScreen onBack={editCard} />}
-            {!idle && status !== 'otp' && <StatusScreen onEditCard={editCard} onNewPayment={newPayment} />}
+            {!idle && status !== 'otp' && <StatusScreen onEditCard={editCard} onFixCvv={fixCvvAndFocus} onNewPayment={newPayment} />}
           </div>
         </section>
       </main>
